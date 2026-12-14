@@ -1,33 +1,34 @@
 package ro.adrian.phone;
 
-import java.util.ArrayList;
-import java.util.List;
+import ro.adrian.phone.management.BatteryManager;
+import ro.adrian.phone.management.CallManager;
+import ro.adrian.phone.management.ContactManager;
+import ro.adrian.phone.management.MessageManager;
+import ro.adrian.phone.validator.CallValidator;
+import ro.adrian.phone.validator.ContactValidator;
+import ro.adrian.phone.validator.MessageValidator;
+
+import java.util.Random;
 
 public abstract class Phone {
 
-  protected final int batteryLife;
   protected String color;
   protected String material;
   protected final String IMEI;
 
-  private final List<Contact> contacts;
-  private final List<Message> messages;
-  private final List<Call> calls;
-  private int currentBattery;
+  private final ContactManager contactManager;
+  private final BatteryManager batteryManager;
+  private final MessageManager messageManager;
+  private final CallManager callManager;
 
-  public Phone(int batteryLife, String color, String material, String IMEI) {
-    this.batteryLife = batteryLife;
+  public Phone(int batteryLife, String color, String material) {
     this.color = color;
     this.material = material;
-    this.IMEI = IMEI;
-    contacts = new ArrayList<>();
-    messages = new ArrayList<>();
-    calls = new ArrayList<>();
-    currentBattery = batteryLife;
-  }
-
-  public int getBatteryLife() {
-    return batteryLife;
+    this.IMEI = generateIMEI();
+    this.contactManager = new ContactManager(new ContactValidator());
+    this.batteryManager = new BatteryManager(batteryLife);
+    this.messageManager = new MessageManager(this.batteryManager, new MessageValidator());
+    this.callManager = new CallManager(this.batteryManager, new CallValidator());
   }
 
   public String getColor() {
@@ -50,110 +51,55 @@ public abstract class Phone {
     this.material = material;
   }
 
-  public int getCurrentBattery() {
-    return currentBattery;
+  private String generateIMEI() {
+    Random random = new Random();
+    StringBuilder imei = new StringBuilder();
+
+    for (int i = 0; i < 15; i++) {
+      imei.append(random.nextInt(10));
+    }
+    return imei.toString();
   }
 
   public void addContact(
       String contactIndex, String phoneNumber, String firstName, String lastName) {
 
-    Contact contact = new Contact(contactIndex, phoneNumber, firstName, lastName);
-    contacts.add(contact);
+    contactManager.addContact(contactIndex, phoneNumber, firstName, lastName);
   }
 
   public void getContacts() {
-    if (contacts.isEmpty()) {
-      System.out.println("No contacts available!");
-      return;
-    }
-    System.out.println("Contacts:");
-    contacts.forEach(System.out::println);
+    contactManager.getContacts();
   }
 
   public void sendMessage(String phoneNumber, String content) {
-    if (currentBattery < 1) {
-      System.out.println("Battery low! You can't send messages!");
-      return;
-    }
-
-    if (content.length() > 500) {
-      System.out.println("A message can have maximum 500 chars!");
-      return;
-    }
-    Message message = new Message(phoneNumber, content);
-    messages.add(message);
-    currentBattery -= 1;
+    messageManager.sendMessage(phoneNumber, content);
   }
 
   public void getMessages() {
-    messages.forEach(System.out::println);
+    messageManager.getMessages();
   }
 
   public void call(String phoneNumber) {
-    if (currentBattery < 2) {
-      System.out.println("Battery low! You can't call!");
-      return;
-    }
-
-    Call call = new Call(phoneNumber);
-    calls.add(call);
-    currentBattery -= 2;
+    callManager.call(phoneNumber);
   }
 
   public void viewHistory() {
-    if (calls.isEmpty()) {
-      System.out.println("No calls in history!");
-      return;
-    }
-    System.out.println("Call history:");
-    calls.forEach(System.out::println);
+    callManager.viewHistory();
   }
 
   public void getFirstContact() {
-    if (contacts.isEmpty()) {
-      System.out.println("No contacts available!");
-      return;
-    }
-
-    Contact firstContact = contacts.getFirst();
-    System.out.print("The first contact is: ");
-    System.out.println(firstContact);
+    contactManager.getFirstContact();
   }
 
   public void getLastContact() {
-    if (contacts.isEmpty()) {
-      System.out.println("No contacts available!");
-      return;
-    }
-
-    Contact lastContact = contacts.getLast();
-    System.out.print("The last contact is: ");
-    System.out.println(lastContact);
+    contactManager.getLastContact();
   }
 
   public void getFirstMessage(String phoneNumber) {
-    for (Message m : messages) {
-      if (m.getPhoneNumber().equals(phoneNumber)) {
-        System.out.print("The first message is: ");
-        System.out.println(m);
-        return;
-      }
-    }
-    System.out.println("No messages found for this phone number!");
+    messageManager.getFirstMessage(phoneNumber);
   }
 
   public void getSecondMessage(String phoneNumber) {
-    int counter = 0;
-    for (Message m : messages) {
-      if (m.getPhoneNumber().equals(phoneNumber)) {
-        counter++;
-        if (counter == 2) {
-          System.out.print("The second message is: ");
-          System.out.println(m);
-          return;
-        }
-      }
-    }
-    System.out.println("No second message found for this phone number!");
+    messageManager.getSecondMessage(phoneNumber);
   }
 }
